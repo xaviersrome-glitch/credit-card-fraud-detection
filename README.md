@@ -127,7 +127,16 @@ This uses 100 trees instead of 300 and a 2-setting XGBoost grid instead of 24, w
 - Every random step uses seed 42 (`src/config.py`): the splits, SMOTE, random forest, XGBoost, and the bootstrap.
 - All paths are relative to the repository folder; nothing points outside it.
 - No API keys are needed. The optional Kaggle fallback reads `KAGGLE_USERNAME` and `KAGGLE_KEY` from environment variables.
-- Results should match the tables above to 3 decimal places. Tree models can differ in the last digit across operating systems and CPU types because of floating-point arithmetic; the conclusions don't change.
+- On Linux/Windows (x86 CPUs), results should match the tables above to 3 decimal places. Tested on Linux with Python 3.12 and 3.13: identical output files.
+- **On Apple Silicon Macs (M1/M2/M3), XGBoost scores differ slightly** because XGBoost's floating-point math differs between ARM and x86 CPUs. Logistic regression and plain random forest match exactly; the XGBoost models differ by up to about 0.01 PR-AUC. The conclusions don't change. Quick-mode results from a MacBook Air (Python 3.12.3):
+
+  | Model (quick mode, test PR-AUC) | Linux x86 | Mac (Apple Silicon) |
+  |---|---|---|
+  | LogReg (baseline) | 0.6978 | 0.6978 |
+  | Random Forest | 0.7932 | 0.7932 |
+  | Random Forest + SMOTE | 0.8232 | 0.8237 |
+  | XGBoost | 0.8284 | 0.8239 |
+  | XGBoost (tuned) | **0.8355** | **0.8308** |
 
 ## Repository layout
 
