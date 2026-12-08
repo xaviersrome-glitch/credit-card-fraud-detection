@@ -106,6 +106,8 @@ pip install -r requirements.txt
 python run_all.py            # full run, about 8-15 minutes
 ```
 
+**macOS note:** XGBoost needs the OpenMP runtime, which macOS does not include. If you see `XGBoost Library (libxgboost.dylib) could not be loaded`, run `brew install libomp` once and rerun. (Without Homebrew, this works too, in the same terminal: `export DYLD_LIBRARY_PATH=$(python -c "import sklearn, os; print(os.path.join(os.path.dirname(sklearn.__file__), '.dylibs'))")`, which reuses the copy that ships inside scikit-learn.) Windows and Linux need nothing extra.
+
 `run_all.py` is the single entry point. It runs, in order:
 
 1. `src/download_data.py`: downloads and checks `data/creditcard.csv`
