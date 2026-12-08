@@ -95,8 +95,8 @@ More detail, figures, and what didn't work are in [`report/report.md`](report/re
 **Requirements:** Python **3.12 or 3.13** (NumPy 2.5 does not support 3.11), internet access for the data download, about 1 GB of free disk space. Tested on Linux with Python 3.12.3 and 3.13; the pinned packages have wheels for Windows and macOS too.
 
 ```bash
-git clone <this repository URL>
-cd <repository folder>
+git clone https://github.com/xaviersrome-glitch/credit-card-fraud-detection.git
+cd credit-card-fraud-detection
 
 python -m venv .venv
 # macOS / Linux:
