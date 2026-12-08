@@ -11,11 +11,13 @@ writes data/creditcard.csv, so a wrong or damaged download is caught right away.
 """
 import io
 import os
+import ssl
 import subprocess
 import sys
 import urllib.request
 import zipfile
 
+import certifi
 import pandas as pd
 
 from config import COLUMNS, DATA_DIR, RAW_CSV, ensure_dirs
@@ -35,7 +37,10 @@ def check(df: pd.DataFrame) -> None:
 
 def from_mirror() -> pd.DataFrame:
     print(f"Downloading from GitHub mirror:\n  {MIRROR_URL}")
-    with urllib.request.urlopen(MIRROR_URL, timeout=300) as resp:
+    # Use certifi's certificates: python.org installs on macOS ship without any,
+    # which makes HTTPS downloads fail with CERTIFICATE_VERIFY_FAILED.
+    ctx = ssl.create_default_context(cafile=certifi.where())
+    with urllib.request.urlopen(MIRROR_URL, timeout=300, context=ctx) as resp:
         blob = resp.read()
     with zipfile.ZipFile(io.BytesIO(blob)) as z:
         with z.open("creditcard.csv") as f:
