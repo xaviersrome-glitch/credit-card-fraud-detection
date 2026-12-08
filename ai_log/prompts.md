@@ -34,4 +34,4 @@ This session was long (about 40 turns). These are the prompts that shaped the pr
    | How to handle the README, report, and AI log, given they must be in my own words | "you do everything" |
    | Build the final presentation slides? | "Yes, build a results deck" |
 
-3. *[Created the public GitHub repository and sent the agent its URL so it could push.]*
+3. *[Created the public GitHub repository for this project.]*
