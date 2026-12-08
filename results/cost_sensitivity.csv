@@ -1,0 +1,11 @@
+review_cost,model,cutoff,net_dollars_test,flags_test
+1.0,LogReg (baseline),0.0417,10628.0,98
+1.0,XGBoost (tuned),0.007,11287.79,156
+2.5,LogReg (baseline),0.0417,10481.0,98
+2.5,XGBoost (tuned),0.007,11053.79,156
+5.0,LogReg (baseline),0.0417,10236.0,98
+5.0,XGBoost (tuned),0.0274,10494.52,98
+10.0,LogReg (baseline),0.0417,9746.0,98
+10.0,XGBoost (tuned),0.0274,10004.52,98
+25.0,LogReg (baseline),0.0417,8276.0,98
+25.0,XGBoost (tuned),0.0781,8904.76,83

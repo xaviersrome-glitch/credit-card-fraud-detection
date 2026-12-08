@@ -1,0 +1,13 @@
+strategy,flags,frauds_caught,false_alarms,fraud_dollars_caught,review_cost,net_dollars,share_of_fraud_dollars_caught
+No model (flag nothing),0,0,0,0.0,0.0,0.0,0.0
+Flag everything,56746,95,56651,14766.31,283730.0,-268963.69,1.0
+LogReg (baseline),98,74,24,10726.0,490.0,10236.0,0.7264
+LogReg + class weights,88,73,15,10973.75,440.0,10533.75,0.7432
+LogReg + SMOTE,126,76,50,11700.18,630.0,11070.18,0.7924
+Random Forest,84,73,11,10973.75,420.0,10553.75,0.7432
+Random Forest + class weights,88,76,12,10979.73,440.0,10539.73,0.7436
+Random Forest + SMOTE,78,73,5,10973.75,390.0,10583.75,0.7432
+XGBoost,150,79,71,10992.52,750.0,10242.52,0.7444
+XGBoost + class weights,89,76,13,10981.3,445.0,10536.3,0.7437
+XGBoost + SMOTE,79,75,4,10977.51,395.0,10582.51,0.7434
+XGBoost (tuned),98,78,20,10984.52,490.0,10494.52,0.7439

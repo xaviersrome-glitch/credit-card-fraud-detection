@@ -1,0 +1,4 @@
+quantity,mean,ci_low,ci_high
+LogReg (baseline),0.6995,0.6085,0.7838
+XGBoost (tuned),0.8424,0.7799,0.9152
+difference,0.1429,0.0716,0.2164

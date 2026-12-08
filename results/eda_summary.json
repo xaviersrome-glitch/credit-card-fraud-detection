@@ -1,0 +1,25 @@
+{
+  "rows": 284807,
+  "columns": 31,
+  "fraud": 492,
+  "legit": 284315,
+  "fraud_rate_pct": 0.1727,
+  "missing_values": 0,
+  "exact_duplicate_rows": 1081,
+  "rows_after_dedup": 283726,
+  "fraud_after_dedup": 473,
+  "time_span_hours": 48.0,
+  "amount_median_legit": 22.0,
+  "amount_median_fraud": 9.25,
+  "amount_mean_legit": 88.29,
+  "amount_mean_fraud": 122.21,
+  "amount_max": 25691.16,
+  "total_fraud_dollars": 60127.97,
+  "top5_separating_features": {
+    "V14": -2.26,
+    "V4": 2.01,
+    "V11": 1.88,
+    "V12": -1.87,
+    "V10": -1.61
+  }
+}
