@@ -44,6 +44,8 @@ The prompts are in [`prompts.md`](prompts.md), copied as I sent them.
 
 **What I changed by hand:** nothing in the code. My role was choosing the project, the metrics, and the success target in the proposal, and directing scope in this session.
 
+**Rewriting the written parts:** the agent's drafts of the README and report did not count as my own words, so I rewrote the README's Approach and Headline sections and report sections 2-7 myself. When I sent them back, the agent corrected a few places where my wording changed what a number meant (for example, "the model is within 0.76 to 0.90 of the real value" became "the model's own PR-AUC range is 0.76 to 0.90," and a claim that all models caught the same large frauds was narrowed to the two models that were actually checked).
+
 ## What I learned about working with an AI coding agent
 
 See section 7 of [`report/report.md`](../report/report.md).

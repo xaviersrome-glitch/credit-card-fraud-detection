@@ -12,26 +12,22 @@ My approved proposal asked one question: can a model catch most credit card frau
 
 # 2. Data
 
-I used the Kaggle "Credit Card Fraud Detection" dataset from ULB: 284,807 transactions over two days in September 2013, 492 of them fraud (0.17%). Twenty-eight of the columns (V1–V28) are anonymized PCA components, so I can't interpret them as real-world features. Only Time and Amount are raw.
+Kaggle "Credit Card Fraud Detection" (ULB): 284,807 transactions over two days in September 2013 with 492 cases of fraud (0.17%). V1-V28 are anonymized; Time and Amount are original values.
 
-What I found when I explored it (`results/eda_summary.json`, figures 01–04):
+Observations:
 
-- **No missing values, but 1,081 exact duplicate rows** (19 of them fraud). I removed them before splitting. If a copy of a transaction ends up in both training and test, the test score is inflated. After removing them: 283,726 rows and 473 fraud.
-- **Fraud is not just "big purchases."** The median fraud is $9.25, lower than the median legit purchase ($22.00), but the fraud mean is higher ($122 vs $88) because of a few large frauds. So Amount alone can't separate the classes. I log-transformed it because it is very skewed.
-- **Legit purchases follow a day/night cycle; fraud is flatter**, so Time carries some signal.
-- **V14, V4, V11, V12, and V10 separate the classes most**: the fraud average sits about 1.6 to 2.3 standard deviations away from the legit average on each one.
+- No missing values; 1,081 exact duplicate transactions (19 fraud). These were deleted prior to splitting the data, resulting in 283,726 rows, with 473 fraud cases.
+- Fraud transactions do not always occur for larger purchases. Legitimate transactions have a median price of $22.00 vs fraud of $9.25. Fraud transactions have a larger average purchase price of $122 as compared to $88. Amount was log-transformed because of extreme values.
+- Legitimate purchases vary by time of day; fraud purchases vary much less.
+- The best separation is provided by V14, V4, V11, V12, V10 (1.6 to 2.3 standard deviations apart).
 
 # 3. Method
 
-**Split.** Stratified 60/20/20 split into train, validation, and test (seed 42), so each part keeps the 0.17% fraud rate. The test set has 56,746 transactions but only **95 frauds**. That small number shapes how much I can trust any single test result.
-
-**No leakage.** Scaling and SMOTE live inside each model's pipeline, so they are fitted on training rows only. I picked the best model, the XGBoost settings, and every cutoff on the **validation** set, and scored the test set once at the end. My proposal said "SMOTE only on training data," and the pipeline enforces that.
-
-**Models.** Logistic regression, random forest, and XGBoost, each with three ways of handling imbalance: nothing, class weights, and SMOTE (raising fraud to 10% of legit in the training data). On top of that, a 24-setting XGBoost grid search scored on validation PR-AUC. That is ten models in total.
-
-**Cutoffs.** For each model, three cutoffs chosen on validation: the one with the best F1, the lowest one that keeps at least 90% precision, and the one that maximizes net dollars.
-
-**Dollars.** A caught fraud saves its amount. Every flagged transaction costs a review, which I set at **$5**. That number is an assumption, so I re-ran the analysis at $1, $2.50, $10, and $25.
+- **Split:** stratified 60/20/20 (seed 42). The test set contains 56,746 transactions with 95 frauds, hence single model results may not be accurate.
+- **No leakage:** Scaling and SMOTE are inside each pipeline, fit on train data only. Model, parameters and threshold chosen on validation. Test used once.
+- **Models:** Logistic regression, Random forest, XGBoost, with no sampling/weighting, with class weight, and SMOTE (frauds to 10% of legit cases), plus a 24-combination grid for XGBoost. 10 models in total.
+- **Cutoff:** highest F1, lowest cutoff for 90% precision, highest net value in dollars.
+- **Dollar calculation:** saving equals fraud value, cost per flag is $5 (assumed value, performed sensitivity analysis with $1, $2.50, $10, $25).
 
 # 4. Results
 
@@ -46,29 +42,28 @@ The full table for all ten models is in the README and `results/metrics_test.csv
 
 ![Precision-recall curves on the test set](../results/figures/05_pr_curves_test.png){width=62%}
 
-**The goal was met.** The tuned XGBoost beats the baseline by 0.136 in PR-AUC. Because 95 frauds is a small sample, I bootstrapped the test set 1,000 times: the 95% interval for the improvement is **+0.07 to +0.21**, so it is real, not luck. The interval for the tuned model's own PR-AUC is 0.76 to 0.90, so I met the 0.80 target on this split, but a different random split could land slightly under it.
+![Precision-recall curves on the test set](../results/figures/05_pr_curves_test.png){width=62%}
 
-**The cutoff matters as much as the model.** At the default 0.5 cutoff the tuned XGBoost catches 69 of 95 frauds with 1 false alarm. At the dollar cutoff picked on validation (0.027) it catches 78 with 20 false alarms. Logistic regression with class weights shows this most clearly: at 0.5 its F1 is 0.09 because it flags thousands of transactions, but with a tuned cutoff its F1 is 0.82.
+- **Goal accomplished,** +0.136 above baseline. The bootstrap range for the improvement is +0.07 to +0.21, which confirms the improvement. The model's own PR-AUC range is 0.76 to 0.90, so other splits of the data may be slightly under 0.80.
+- **Cutoff plays as much of a role as the model.** At cutoff 0.5, 69 of 95 frauds are caught with 1 false alarm. At cutoff 0.027 (dollar), 78 of 95 are caught with 20 false alarms. Logistic regression with class weights has an F1 score of 0.09 at cutoff 0.5, and 0.82 with the best cutoff.
 
-# 5. What did not work, or did not matter
+# 5. What didn't work
 
-- **Imbalance fixes helped the tree models only a little.** For XGBoost, no fix (0.830), class weights (0.826), and SMOTE (0.827) are inside each other's noise, and the tuning grid even picked *no* class weighting. For random forest they added about 0.02 (0.800 to 0.817 and 0.823). For logistic regression, SMOTE and class weights did not raise PR-AUC either. Before this project I assumed SMOTE was necessary for imbalanced data. Here, picking the cutoff did the job SMOTE was supposed to do.
-- **Better PR-AUC did not buy much more money.** All ten models save between about $10,200 and $11,100 out of $14,766 of test-set fraud. The 17 frauds the best model misses look completely normal to it (median score about 0.0001), and 16 of those 17 are also missed by the baseline. Most of the large frauds (8 of the 12 over $500) are easy and get caught by every model. On dollars alone, logistic regression with SMOTE actually came out on top ($11,070), but with 95 frauds a few hundred dollars is one or two transactions, so I don't read anything into that ranking.
-- **The better model's dollar edge holds across review costs, but it stays small.** At a $1 review cost the tuned XGBoost saves about $660 more than the baseline (it can afford to flag more, 156 transactions, and catch a few more frauds); at $25 it saves about $630 more (it flags fewer, 83, and keeps its precision). Against $14,766 of fraud, that is a 4–5 point difference.
-- **Validation looked better than test.** The tuned XGBoost scored 0.892 PR-AUC on validation and 0.834 on test. Part of that gap is noise (94 vs 95 frauds), and part is that I chose the model *because* it scored highest on validation, which makes the validation number optimistic. That is exactly why the test set was kept separate.
-- **ROC-AUC would have hidden all of this.** Every model scores 0.94–0.98 ROC-AUC, while PR-AUC ranges from 0.68 to 0.83. My proposal's choice of PR-AUC as the main metric was right.
+- Treating the imbalance barely helped tree-based models (XGBoost 0.830; weights 0.826; SMOTE 0.827). Random Forest improved by about 0.02. I initially believed that SMOTE was needed, but actually adjusting the cutoff was sufficient.
+- Improving PR-AUC didn't have much effect on the dollar value of frauds caught. For all models this was between $10,200-$11,100 of the total of $14,766. The best model failed to catch 17 frauds which appeared standard (scoring approximately 0.0001), while the baseline failed to catch 16 of the same frauds. 8 of the 12 frauds exceeding $500 were caught by both the best model and the baseline. LogReg + SMOTE produced the largest dollar value saved ($11,070); however, its lead represents only 1 or 2 of the 95 frauds.
+- This small dollar advantage of the tuned model over the baseline is consistent regardless of review cost (approximately $660 more at a cost of $1, and $630 more at a cost of $25).
+- Validation was higher than test (0.892 vs 0.834) because of noise and selection of the model based on its validation score.
+- ROC-AUC would have missed this (0.94-0.98 for all models compared to PR-AUC ranging from 0.68-0.83).
 
 # 6. Limitations
 
-- Two days of data from one European processor in 2013. Fraud patterns change over time, and a random split ignores that. A time-based split (train on day 1, test on day 2) would be a harder and more realistic test.
-- V1–V28 are anonymized, so I can say *which* features matter (V14, V10, and V12 lead the XGBoost importance) but not *what* they mean.
-- The $5 review cost is my assumption, not real bank data. A missed fraud likely costs more than its amount (chargeback fees, customer trust), which would push the cutoff lower.
+- Two days of data from 2013 on one processor. A random split is used here, so time is not taken into account. It is more difficult and realistic to train on day 1 data and test on day 2 data.
+- Variables V1-V28 are anonymized, so I don't know what they represent, but I can see that V14, V10, and V12 matter most to the model.
+- I assumed a review cost of $5. The cost of a fraud is probably more than the amount of the fraud due to costs such as customer trust, so the cutoff would actually be lower.
 
 # 7. Working with an AI coding agent
 
-I used Claude Code for this project; the full prompt log is in `ai_log/`. What I learned:
-
-- **The agent is fast at the plumbing.** The download script, seeded pipelines, cutoff search, bootstrap, and figures took minutes, not days. That left the time for deciding *what* to test.
-- **It fixed its own bugs when the output looked wrong,** but only after running the code. Its first dollar-cutoff search looped over every possible cutoff and would have been far too slow; the quick mode first overwrote the full results; two charts had overlapping labels and a broken dollar sign. Running everything and looking at the output was the step that caught these.
-- **Repeatability is a separate job from "it runs on my machine."** The agent found that the newest NumPy no longer installs on Python 3.11, that an XGBoost dependency only exists on Linux, and that Kaggle needs a login. Each would have broken a clean-machine run. Testing from a fresh clone in a fresh environment was the only way to see that.
-- **The agent will happily produce an optimistic story; the numbers have to keep it honest.** The bootstrap interval, the validation-vs-test gap, and the flat dollar results are the parts of this report that a quick read of the headline PR-AUC would have missed.
+- It was quick with initial setup, script downloads, building pipelines and charts.
+- Only after running code did it begin to fix its own bugs: slow cutoff search, overwriting quick modes, and incorrect labels on charts.
+- What was nice was that it didn't stop at "works on my machine." Testing from a fresh clone uncovered that Python 3.11 breaks things, there are Linux-only packages, and that you need to be logged into Kaggle.
+- The headline number can be deceptive. The flat dollar metrics and the gap between validation and test scores (0.892 vs 0.834) show the full picture.

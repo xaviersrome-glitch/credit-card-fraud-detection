@@ -33,20 +33,13 @@ Either way, the script refuses to continue unless the file has exactly 284,807 r
 
 ## Approach
 
-1. **Data understanding** (`src/eda.py`): class balance, amount and time distributions by class, and which features separate fraud from legit. Found 1,081 exact duplicate rows and no missing values.
-2. **Preprocessing** (`src/preprocess.py`):
-   - Drop the 1,081 duplicate rows before splitting, so the same transaction can't appear in both train and test (283,726 rows and 473 fraud remain).
-   - Add `LogAmount = log(1 + Amount)` because Amount is very skewed; the raw Amount is kept only for the dollar analysis.
-   - Stratified split with seed 42: **60% train / 20% validation / 20% test** (170,235 / 56,745 / 56,746 rows; 284 / 94 / 95 fraud).
-   - Scaling and SMOTE happen inside each model pipeline and are fitted on training rows only.
-3. **Models** (`src/train_evaluate.py`), each with no imbalance fix, class weights, and SMOTE (fraud raised to 10% of legit, training data only):
-   - Logistic regression (the plain one is the **baseline**)
-   - Random forest (300 trees)
-   - XGBoost (300 trees), plus a **tuned XGBoost** from a 24-setting grid (depth, learning rate, trees, class weight) scored on validation
-4. **Picking things on validation, not test:** the best model (highest validation PR-AUC), every cutoff, and the XGBoost settings are all chosen on the validation set. The test set is scored once at the end.
-5. **Cutoffs:** for each model, three cutoffs chosen on validation: best F1; the lowest cutoff with at least 90% precision; and the cutoff that maximizes net dollars.
-6. **Dollar analysis:** a caught fraud saves its `Amount`; every flagged transaction costs a **$5 review** (an assumption; `results/cost_sensitivity.csv` repeats the analysis at $1, $2.50, $5, $10, and $25).
-7. **Uncertainty:** the test set has only 95 fraud cases, so `results/bootstrap_ci.csv` gives 95% bootstrap intervals (1,000 resamples) for the baseline's and the best model's test PR-AUC.
+1. Look at the data to understand class balance, distribution of amounts, time, features that differ for fraud cases. Found 1,081 duplicate rows, no missing values. (`src/eda.py`)
+2. Remove duplicate records before splitting the data; apply log transformation on Amount; divide data into 60/20/20 train/validation/test with seed 42. (`src/preprocess.py`)
+3. Train models for logistic regression, random forest, XGBoost, with no balance adjustment, with class weight adjustment, and with SMOTE (on training data only), also use XGBoost with hyperparameter tuning (24 settings). (`src/train_evaluate.py`)
+4. From the validation set, select the best model, parameters and cutoff. Apply once to test set.
+5. Use three cutoff thresholds for each model to optimize for maximum F1, minimum 90% precision, and maximum dollars saved.
+6. Fraud case caught = amount of fraud saved; fraud review cost = $5 per flagged transaction (range $1-$25 was also used).
+7. There are 95 fraud cases in the test set. For calculating the confidence interval for PR-AUC, use 1,000 bootstrap resamples.
 
 ## Results
 
@@ -67,11 +60,11 @@ All numbers are on the **test set** (56,746 transactions, 95 fraud), from `resul
 
 **Headline:**
 
-- **Goal met.** The tuned XGBoost (depth 6, learning rate 0.05, 300 trees, no class weighting) reaches a **test PR-AUC of 0.834** against the baseline's **0.698** and the 0.80 target. The 95% bootstrap interval for the improvement is **+0.07 to +0.21**, so the gain is not just noise; the interval for the best model's own PR-AUC is 0.76 to 0.90, so the 0.80 target is met on this split but not with certainty.
-- **Operationally:** at its dollar cutoff the tuned XGBoost flags 98 of 56,746 test transactions, catches 78 of 95 frauds, and raises 20 false alarms. At the default 0.5 cutoff it catches only 69.
-- **In dollars, the models barely differ.** Every model saves about $10,200–$11,100 of the $14,766 of fraud in the test set. The frauds every model misses look like normal purchases (the best model gives them a median score near 0.0001), so a stronger model buys more PR-AUC but little extra money. The test set has only 95 frauds, so the dollar ranking between models is mostly noise.
-- **Imbalance fixes mattered little.** They moved XGBoost by under 0.01 and random forest by about 0.02; tuning XGBoost added a little more. Class weights on logistic regression wrecked the 0.5 cutoff (F1 0.09) but were fine once the cutoff was tuned, which shows the cutoff matters more than the weighting.
-- **ROC-AUC is misleading here:** every model scores 0.94–0.98, which hides the real gap that PR-AUC shows.
+- Goal was met. Tuned XGBoost had test PR-AUC of 0.834, vs baseline of 0.698, and target of 0.80. The range of improvement was +0.07 to +0.21. The model's PR-AUC on other splits of the data would likely fall in the 0.76 to 0.90 range, meaning we could miss our 0.80 target on some of those splits.
+- Out of 56,746 test transactions, at the dollar cutoff the model flagged 98 as fraudulent, and of those 78 were true frauds and 20 were false alarms. With a cutoff of 0.5, only 69 frauds are caught.
+- There isn't much difference between the models on actual dollars, as each was able to save between $10,200 and $11,100 of the total $14,766. Frauds that weren't detected by the best model are mostly also missed by the other models.
+- Imbalance was not the major driver, as the XGBoost score changed by less than 0.01 and random forest by about 0.02. Class weights reduced Logistic Regression to a 0.09 F1 score at the 0.5 cutoff.
+- ROC-AUC scores for each of the models ranged between 0.94 and 0.98, giving the false impression that there isn't much difference in performance of these models, but PR-AUC reveals the true differences.
 
 More detail, figures, and what didn't work are in [`report/report.md`](report/report.md).
 
