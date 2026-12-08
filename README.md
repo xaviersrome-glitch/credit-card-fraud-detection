@@ -92,6 +92,10 @@ More detail, figures, and what didn't work are in [`report/report.md`](report/re
 
 ## How to reproduce (from a fresh clone)
 
+**Fastest check, no install:** [open `run_in_colab.ipynb` in Google Colab](https://colab.research.google.com/github/xaviersrome-glitch/credit-card-fraud-detection/blob/main/run_in_colab.ipynb), then choose **Runtime → Run all**. It runs the quick configuration and prints the results table.
+
+**On your own machine:**
+
 **Requirements:** Python **3.12 or 3.13** (NumPy 2.5 does not support 3.11), internet access for the data download, about 1 GB of free disk space. Tested on Linux with Python 3.12.3 and 3.13; the pinned packages have wheels for Windows and macOS too.
 
 ```bash
